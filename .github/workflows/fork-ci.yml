@@ -145,13 +145,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Read the Kea version the build container pins (as upstream ci.yaml)
+        run: echo "KEA_VERSION=$(cat dev/docker/kea.version)" >> "$GITHUB_ENV"
       - uses: docker/setup-buildx-action@v3
       - name: Build the project's build container
         uses: docker/build-push-action@v6
         with:
-          context: dev/docker
+          context: .
           file: dev/docker/Dockerfile.build-container-x86_64
-          build-args: KEA_VERSION=2.2.0-6
+          build-args: KEA_VERSION=${{ env.KEA_VERSION }}
           tags: ${{ env.BUILD_IMAGE }}
           load: true
           cache-from: type=gha,scope=build-container-x86_64
@@ -260,13 +262,15 @@ jobs:
           fi
           echo "TEST_SCOPE=$scope" >> "$GITHUB_ENV"
           echo "::notice::Test scope: $scope"
+      - name: Read the Kea version the build container pins (as upstream ci.yaml)
+        run: echo "KEA_VERSION=$(cat dev/docker/kea.version)" >> "$GITHUB_ENV"
       - uses: docker/setup-buildx-action@v3
       - name: Build the project's build container
         uses: docker/build-push-action@v6
         with:
-          context: dev/docker
+          context: .
           file: dev/docker/Dockerfile.build-container-x86_64
-          build-args: KEA_VERSION=2.2.0-6
+          build-args: KEA_VERSION=${{ env.KEA_VERSION }}
           tags: ${{ env.BUILD_IMAGE }}
           load: true
           # Read-only here: only the lint job saves the container layers, so the 10 GB
