@@ -65,7 +65,8 @@ const CONTROLLED_DEVICE_LABEL: &str = "carbide.nvidia.com/controlled.device";
 pub const HOST_BMC_IP_LABEL: &str = "carbide.nvidia.com/host-bmc-ip";
 
 /// Label key used by [`CarbideDPFLabeler`] to stamp the carbide `MachineId` of
-/// the host onto its DPUNode. Propagates to the DPU CRs via DPF.
+/// the host onto its DPUNode. Registration may stamp a predicted host ID;
+/// host discovery replaces it with the stable ID.
 pub const HOST_MACHINE_ID_LABEL: &str = "carbide.nvidia.com/host-machine-id";
 
 /// Trait for DPF SDK operations used by Carbide.
@@ -210,6 +211,16 @@ pub trait DpfOperations: Send + Sync + std::fmt::Debug {
         node_name: &str,
         deployment_type: DpuDeploymentType,
     ) -> Result<bool, DpfError>;
+
+    /// Sets the host machine ID label on an existing DPUNode.
+    /// Registration can label the node with a predicted host ID; this replaces it
+    /// once discovery has committed the stable ID. A missing DPUNode returns a
+    /// not-found error.
+    async fn set_dpu_node_host_machine_id(
+        &self,
+        node_name: &str,
+        host_machine_id: &str,
+    ) -> Result<(), DpfError>;
 
     /// Atomically moves a DPUNode from one deployment selector to another.
     ///
@@ -1410,6 +1421,22 @@ impl DpfOperations for DpfSdkOps {
     ) -> Result<bool, DpfError> {
         self.sdk
             .verify_node_labels(node_name, deployment_type)
+            .await
+    }
+
+    async fn set_dpu_node_host_machine_id(
+        &self,
+        node_name: &str,
+        host_machine_id: &str,
+    ) -> Result<(), DpfError> {
+        self.sdk
+            .merge_dpu_node_labels(
+                node_name,
+                BTreeMap::from([(
+                    HOST_MACHINE_ID_LABEL.to_string(),
+                    host_machine_id.to_string(),
+                )]),
+            )
             .await
     }
 
